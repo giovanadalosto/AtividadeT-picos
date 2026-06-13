@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mundo Invertido - Jumpscare de Vídeo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-image: url('image_862abe.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.9);
+            transition: transform 2s ease-in-out, filter 2s ease-in-out;
+        }
+
+        /* Inversão do Mundo Invertido */
+        body.mundo-invertido {
+            transform: rotate(180deg);
+            filter: brightness(0.6) contrast(1.3);
+        }
+
+        /* Efeito de tremor violento durante o susto */
+        body.tremor {
+            animation: tremor 0.08s infinite;
+        }
+
+        @keyframes tremor {
+            0% { transform: rotate(180deg) translate(3px, 2px); }
+            20% { transform: rotate(180deg) translate(-2px, -3px); }
+            40% { transform: rotate(180deg) translate(-4px, 1px); }
+            60% { transform: rotate(180deg) translate(2px, -2px); }
+            80% { transform: rotate(180deg) translate(-1px, 3px); }
+            100% { transform: rotate(180deg) translate(3px, -1px); }
+        }
+
+        .container {
+            text-align: center;
+            max-width: 700px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 15px;
+            backdrop-filter: blur(4px);
+            z-index: 5; /* Garante que fica visível no início */
+            transition: all 0.5s ease;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+            letter-spacing: 1px;
+            transition: color 0.5s ease;
+        }
+
+        .botoes {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            margin-top: 20px;
+            height: 60px;
+            position: relative;
+        }
+
+        button {
+            padding: 12px 35px;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        #btnSim {
+            background-color: #b91c1c;
+            color: white;
+        }
+
+        #btnNao {
+            background-color: #2563eb;
+            color: white;
+            z-index: 10;
+            transition: background 0.3s;
+        }
+
+        #btnNao.fugindo {
+            position: fixed;
+            transition: all 0.1s ease;
+        }
+
+        /* Camada oculta do vídeo - IMPORTANTE: display none por padrão */
+        .jumpscare-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 100; /* Fica acima de tudo apenas quando ativo */
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        /* Ativado apenas via JavaScript no momento do susto */
+        .jumpscare-container.ativo {
+            display: flex;
+        }
+
+        /* Filtro de fundo infinito */
+        .jumpscare-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            mix-blend-mode: screen; 
+            transform: rotate(180deg) scale(1.4); 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="painelPrincipal">
+        <h1 id="mensagem">Você pisaria no Mundo Invertido sabendo que talvez não consiga voltar?</h1>
+        
+        <div class="botoes" id="blocoBotoes">
+            <button id="btnSim">Sim</button>
+            <button id="btnNao">Não</button>
+        </div>
+    </div>
+
+    <div id="jumpscareArea" class="jumpscare-container">
+        <video id="demogorgonVideo" class="jumpscare-video" muted playsinline>
+            <source src="videoplayback.mp4" type="video/mp4">
+            Seu navegador não suporta a tag de vídeo.
+        </video>
+    </div>
+
+    <script>
+        const btnNao = document.getElementById('btnNao');
+        const btnSim = document.getElementById('btnSim');
+        const mensagem = document.getElementById('mensagem');
+        const blocoBotoes = document.getElementById('blocoBotoes');
+        const jumpscareArea = document.getElementById('jumpscareArea');
+        const demogorgonVideo = document.getElementById('demogorgonVideo');
+
+        // --- 1. LÓGICA DO BOTÃO FUJÃO ---
+        function fugir() {
+            if (!btnNao.classList.contains('fugindo')) {
+                btnNao.classList.add('fugindo');
+            }
+
+            const pad = 60;
+            const x = Math.random() * (window.innerWidth - btnNao.offsetWidth - pad);
+            const y = Math.random() * (window.innerHeight - btnNao.offsetHeight - pad);
+            
+            btnNao.style.left = `${x}px`;
+            btnNao.style.top = `${y}px`;
+        }
+
+        btnNao.addEventListener('mouseover', fugir);
+        btnNao.addEventListener('touchstart', (e) => { e.preventDefault(); fugir(); });
+
+        // --- 2. TRANSIÇÃO DE SUSTO (CLIQUE NO SIM) ---
+        btnSim.addEventListener('click', () => {
+            // Esconde os botões de forma limpa
+            blocoBotoes.style.visibility = 'hidden';
+            btnNao.style.display = 'none';
+
+            // Inicia o giro da tela
+            document.body.classList.add('mundo-invertido');
+
+            // Aguarda os 2 segundos da animação de rotação terminar
+            setTimeout(() => {
+                // Altera o texto para as boas-vindas
+                mensagem.textContent = "Bem-vindo ao Mundo Invertido...";
+                mensagem.style.color = '#e11d48';
+
+                // 1 segundo de suspense com a nova frase no cenário antes do ataque
+                setTimeout(() => {
+                    // Só agora o container do vídeo passa a existir na tela (display: flex)
+                    jumpscareArea.classList.add('ativo');
+                    document.body.classList.add('tremor');
+                    
+                    // Executa o vídeo
+                    demogorgonVideo.currentTime = 0;
+                    demogorgonVideo.play();
+                }, 1000);
+
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
